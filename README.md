@@ -66,7 +66,8 @@
 npm install -g @star_work/lanhu-mcp
 ```
 
-首次运行需要安装 Playwright 浏览器（用于登录和解析邀请链接）：
+登录默认使用系统安装的 **Microsoft Edge**（共享系统浏览器用户数据目录，无需额外下载浏览器）；
+仅 `lanhu_resolve_link` 的邀请链接解析仍依赖 Playwright 自带的 Chromium：
 
 ```bash
 npx playwright install chromium
@@ -132,7 +133,11 @@ npx playwright install chromium
 
 ### 2. 自动登录
 
-首次使用或 Cookie 过期时，会自动弹出浏览器窗口，手动扫码或输入密码登录蓝湖即可。登录成功后 Cookie 保存到 `~/.lanhu-mcp/cookie.json`，后续请求自动复用。
+首次使用或 Cookie 过期时，会自动弹出**系统 Microsoft Edge**（`channel: 'msedge'`）并打开蓝湖登录页，手动扫码或输入密码登录即可。登录成功后 Cookie 保存到 `~/.lanhu-mcp/cookie.json`，后续请求自动复用。
+
+- 登录使用系统 Edge 的**真实用户数据目录**（经 `~/.lanhu-mcp/edge-profile-link` junction 映射，绕过 Edge「默认目录不允许 remote debugging」的限制），与系统浏览器共享登录态，不会两边互踢；
+- 同一份 user data 不能被两个 Chromium 系实例同时打开，**登录时需先关闭所有系统 Edge 窗口**；
+- 可用环境变量 `LANHU_BROWSER_CHANNEL` 覆盖浏览器 channel（默认 `msedge`）。
 
 ### 3. 获取参考数据
 
