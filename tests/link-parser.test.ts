@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parseLanhuUrl, type LanhuParams } from '../src/utils/link-parser.js'
+import { parseLanhuUrl, resolveImageId } from '../src/utils/link-parser.js'
 
 describe('parseLanhuUrl', () => {
   it('parses full URL with fragment params', () => {
@@ -9,6 +9,7 @@ describe('parseLanhuUrl', () => {
       teamId: 'team1',
       projectId: 'proj1',
       imageId: 'img1',
+      childId: undefined,
       versionId: undefined,
     })
   })
@@ -20,6 +21,7 @@ describe('parseLanhuUrl', () => {
       teamId: 't2',
       projectId: 'p2',
       imageId: 'd2',
+      childId: undefined,
       versionId: 'v2',
     })
   })
@@ -31,8 +33,16 @@ describe('parseLanhuUrl', () => {
       teamId: 't3',
       projectId: 'p3',
       imageId: 'i3',
+      childId: undefined,
       versionId: undefined,
     })
+  })
+
+  it('parses child param from detailDetach URL', () => {
+    const url = 'https://lanhuapp.com/web/#/item/project/detailDetach?pid=p&tid=t&image_id=parent&child=child1&fromEditor=true'
+    const result = parseLanhuUrl(url)
+    expect(result.childId).toBe('child1')
+    expect(result.imageId).toBe('parent')
   })
 
   it('throws on missing pid', () => {
@@ -41,5 +51,27 @@ describe('parseLanhuUrl', () => {
 
   it('throws on missing tid', () => {
     expect(() => parseLanhuUrl('https://lanhuapp.com/web/#/item?pid=p1')).toThrow('tid')
+  })
+})
+
+describe('resolveImageId', () => {
+  const params = parseLanhuUrl('https://lanhuapp.com/web/#/item?tid=t&pid=p&image_id=parent&child=child1')
+
+  it('prefers explicit image_id', () => {
+    expect(resolveImageId(params, 'explicit')).toEqual({ imageId: 'explicit', source: 'explicit' })
+  })
+
+  it('prefers child over url image_id', () => {
+    expect(resolveImageId(params)).toEqual({ imageId: 'child1', source: 'child' })
+  })
+
+  it('falls back to url image_id', () => {
+    const noChild = parseLanhuUrl('https://lanhuapp.com/web/#/item?tid=t&pid=p&image_id=parent')
+    expect(resolveImageId(noChild)).toEqual({ imageId: 'parent', source: 'url' })
+  })
+
+  it('throws when nothing available', () => {
+    const none = parseLanhuUrl('https://lanhuapp.com/web/#/item?tid=t&pid=p')
+    expect(() => resolveImageId(none)).toThrow('ID')
   })
 })

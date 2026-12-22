@@ -31,7 +31,10 @@ function rgbaToHex(color: { r: number; g: number; b: number; a?: number }): stri
 /** 根据图层属性构建 UnoCSS 原子类字符串 */
 function buildUnoClass(layer: any): string {
   const classes: string[] = []
-  const frame = layer.frame ?? layer.bounds ?? {}
+  // 真实蓝湖 Sketch JSON 把坐标直接挂在 layer 上，没有 frame 子对象
+  const frame = layer.frame ?? layer.bounds ?? (layer.left !== undefined ? {
+    left: layer.left, top: layer.top, width: layer.width, height: layer.height,
+  } : {})
 
   // 尺寸
   if (frame.width) classes.push(`w-${Math.round(frame.width)}px`)
@@ -141,7 +144,10 @@ function getImageUrl(layer: any): string | undefined {
 
 /** 根据尺寸将图片资源分类为 bg / img / icon */
 function classifyImageType(layer: any): 'bg' | 'img' | 'icon' {
-  const frame = layer.frame ?? layer.bounds ?? {}
+  // 真实蓝湖 Sketch JSON 把坐标直接挂在 layer 上，没有 frame 子对象
+  const frame = layer.frame ?? layer.bounds ?? (layer.left !== undefined ? {
+    left: layer.left, top: layer.top, width: layer.width, height: layer.height,
+  } : {})
   const w = frame.width ?? 0
   const h = frame.height ?? 0
   const maxDim = Math.max(w, h)
@@ -230,7 +236,9 @@ function processLayer(layer: any, opts: ParseOptions): CleanedNode | null {
   }
 
   // 未知类型但有有效 frame → 兜底当作 shape
-  const frame = layer.frame ?? layer.bounds
+  const frame = layer.frame ?? layer.bounds ?? (layer.left !== undefined ? {
+    left: layer.left, top: layer.top, width: layer.width, height: layer.height,
+  } : undefined)
   if (frame?.width && frame?.height) {
     return {
       type: 'shape',

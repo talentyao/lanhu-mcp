@@ -1,7 +1,7 @@
 {
-  "name": "@star_work/lanhu-mcp",
-  "version": "0.1.0",
-  "description": "蓝湖设计稿 MCP Server —— 让 AI 编码助手读懂蓝湖设计稿",
+  "name": "@talentyao/lanhu-mcp",
+  "version": "0.2.0",
+  "description": "蓝湖设计稿 MCP Server（fork）—— 新增完整原始数据输出，保留坐标/层级/文字样式，供 UI 自动生成使用",
   "type": "module",
   "main": "dist/index.js",
   "bin": {
@@ -33,13 +33,16 @@
     "name": "伽蓝",
     "url": "https://github.com/starql"
   },
+  "contributors": [
+    { "name": "talentyao", "url": "https://github.com/talentyao" }
+  ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/starql/lanhu-mcp.git"
+    "url": "git+https://github.com/talentyao/lanhu-mcp.git"
   },
-  "homepage": "https://github.com/starql/lanhu-mcp#readme",
+  "homepage": "https://github.com/talentyao/lanhu-mcp#readme",
   "bugs": {
-    "url": "https://github.com/starql/lanhu-mcp/issues"
+    "url": "https://github.com/talentyao/lanhu-mcp/issues"
   },
   "publishConfig": {
     "access": "public",

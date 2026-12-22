@@ -2,7 +2,7 @@ import { z } from 'zod'
 import fs from 'node:fs'
 import path from 'node:path'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
-import { parseLanhuUrl } from '../utils/link-parser.js'
+import { parseLanhuUrl, resolveImageId } from '../utils/link-parser.js'
 import { LanhuApiClient } from '../core/api.js'
 import { parseSketchJson } from '../core/parser.js'
 
@@ -19,7 +19,8 @@ export function registerGetDesignTool(server: McpServer): void {
     async ({ url, image_id }) => {
       try {
         const params = parseLanhuUrl(url)
-        const targetImageId = image_id ?? params.imageId
+        const picked = resolveImageId(params, image_id)
+        const targetImageId = picked.imageId
 
         // 如果没有 image_id，返回设计图列表供用户选择
         if (!targetImageId) {
@@ -65,6 +66,9 @@ export function registerGetDesignTool(server: McpServer): void {
             type: 'text',
             text: JSON.stringify({
               status: 'success',
+              imageId: targetImageId,
+              imageIdSource: picked.source,
+              note: '本工具返回清洗后的扁平参考数据（无坐标/层级）。需要完整坐标与层级时请用 lanhu_get_raw_design。',
               savedTo: jsonFilePath,
               ...resultData,
             }, null, 2),

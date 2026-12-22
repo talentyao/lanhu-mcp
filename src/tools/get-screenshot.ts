@@ -2,9 +2,8 @@ import { z } from 'zod'
 import fs from 'node:fs'
 import path from 'node:path'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
-import { parseLanhuUrl } from '../utils/link-parser.js'
+import { parseLanhuUrl, resolveImageId } from '../utils/link-parser.js'
 import { LanhuApiClient } from '../core/api.js'
-import axios from 'axios'
 
 const apiClient = new LanhuApiClient()
 
@@ -20,14 +19,8 @@ export function registerGetScreenshotTool(server: McpServer): void {
     async ({ url, image_id, output_path }) => {
       try {
         const params = parseLanhuUrl(url)
-        const targetImageId = image_id ?? params.imageId
-
-        if (!targetImageId) {
-          return {
-            content: [{ type: 'text', text: '错误: 需要 image_id。请先使用 lanhu_get_design 获取设计图列表。' }],
-            isError: true,
-          }
-        }
+        const picked = resolveImageId(params, image_id)
+        const targetImageId = picked.imageId
 
         // 通过 API 获取设计稿预览图 URL
         const { previewUrl } = await apiClient.getDesignJson(
@@ -52,12 +45,9 @@ export function registerGetScreenshotTool(server: McpServer): void {
         const fileName = `${targetImageId}.${ext}`
         const savePath = output_path ?? path.join(screenshotDir, fileName)
 
-        // 下载预览图
-        const imgRes = await axios.get(previewUrl, {
-          responseType: 'arraybuffer',
-          timeout: 30_000,
-        })
-        fs.writeFileSync(savePath, Buffer.from(imgRes.data))
+        // 下载预览图（必须用带 Cookie / Referer 的 client）
+        const buf = await apiClient.downloadImage(previewUrl)
+        fs.writeFileSync(savePath, buf)
 
         return {
           content: [{

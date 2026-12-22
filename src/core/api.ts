@@ -149,4 +149,20 @@ export class LanhuApiClient {
     await this.getClient()
     return this.cookie
   }
+
+  /**
+   * 用带蓝湖 Cookie / Referer 的 client 下载图片。
+   * 裸 axios.get(alipic URL) 会报 `Parse Error: Data after Connection: close`，
+   * 必须复用同源请求头才能稳定下载预览图与切图。
+   */
+  async downloadImage(url: string): Promise<Buffer> {
+    return this.withAuthRetry(async (client) => {
+      const res = await client.get(url, {
+        responseType: 'arraybuffer',
+        timeout: 60_000,
+        headers: { Accept: 'image/*', Referer: 'https://lanhuapp.com/web/' },
+      })
+      return Buffer.from(res.data)
+    })
+  }
 }

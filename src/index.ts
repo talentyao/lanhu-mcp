@@ -4,6 +4,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { registerLoginTool } from './tools/login.js'
 import { registerResolveLinkTool } from './tools/resolve-link.js'
 import { registerGetDesignTool } from './tools/get-design.js'
+import { registerGetRawDesignTool } from './tools/get-raw-design.js'
 import { registerGetScreenshotTool } from './tools/get-screenshot.js'
 import { registerDownloadSlicesTool } from './tools/download-slices.js'
 
@@ -16,6 +17,7 @@ const server = new McpServer(
 registerLoginTool(server)
 registerResolveLinkTool(server)
 registerGetDesignTool(server)
+registerGetRawDesignTool(server)
 registerGetScreenshotTool(server)
 registerDownloadSlicesTool(server)
 
