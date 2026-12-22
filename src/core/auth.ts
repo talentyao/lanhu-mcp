@@ -14,6 +14,8 @@ const EDGE_PROFILE_LINK = path.join(COOKIE_DIR, 'edge-profile-link')
 interface StoredCookie {
   cookie: string
   updatedAt: string
+  /** 登录时从系统 Edge 实测的 navigator.userAgent（缺失时按本机 Edge 版本构造） */
+  userAgent?: string
 }
 
 /**
@@ -33,12 +35,59 @@ export function loadCookie(): string | null {
 /**
  * 将 cookie 字符串持久化到本地文件。
  */
-function saveCookie(cookie: string): void {
+function saveCookie(cookie: string, userAgent?: string): void {
   if (!fs.existsSync(COOKIE_DIR)) {
     fs.mkdirSync(COOKIE_DIR, { recursive: true })
   }
   const data: StoredCookie = { cookie, updatedAt: new Date().toISOString() }
+  if (userAgent) data.userAgent = userAgent
   fs.writeFileSync(COOKIE_FILE, JSON.stringify(data, null, 2), 'utf-8')
+}
+
+/** 按本机 Edge 安装版本构造与系统浏览器一致的 UA（Edge 的 reduced UA 格式） */
+function systemEdgeUserAgent(): string | null {
+  try {
+    const bases = [
+      path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Microsoft', 'Edge', 'Application'),
+      path.join(process.env['ProgramFiles'] || 'C:\\Program Files', 'Microsoft', 'Edge', 'Application'),
+    ]
+    let version: string | null = null
+    for (const base of bases) {
+      if (!fs.existsSync(base)) continue
+      const vers = fs.readdirSync(base).filter((n) => /^\d+\.\d+\.\d+\.\d+$/.test(n))
+      if (vers.length) {
+        vers.sort((a, b) => {
+          const pa = a.split('.').map(Number), pb = b.split('.').map(Number)
+          for (let i = 0; i < 4; i++) if (pa[i] !== pb[i]) return pb[i] - pa[i]
+          return 0
+        })
+        version = vers[0]
+        break
+      }
+    }
+    if (!version) return null
+    const major = version.split('.')[0]
+    if (process.platform === 'darwin') {
+      return `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Safari/537.36 Edg/${major}.0.0.0`
+    }
+    return `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Safari/537.36 Edg/${major}.0.0.0`
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 当前浏览器 UA：优先用登录时从系统 Edge 实测记录的值，其次按本机 Edge 版本构造。
+ */
+export function getUserAgent(): string {
+  try {
+    if (fs.existsSync(COOKIE_FILE)) {
+      const d: StoredCookie = JSON.parse(fs.readFileSync(COOKIE_FILE, 'utf-8'))
+      if (d.userAgent) return d.userAgent
+    }
+  } catch { /* ignore */ }
+  return systemEdgeUserAgent() ||
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0'
 }
 
 /** 系统 Edge 的用户数据目录 */
@@ -116,7 +165,8 @@ export async function loginAndGetCookie(): Promise<string> {
     const cookies = await context.cookies('https://lanhuapp.com')
     const cookieStr = cookies.map((c) => `${c.name}=${c.value}`).join('; ')
     if (!cookieStr) throw new Error('登录失败: 未获取到 cookie')
-    saveCookie(cookieStr)
+    const userAgent = await page.evaluate(() => navigator.userAgent).catch(() => '')
+    saveCookie(cookieStr, userAgent || undefined)
     return cookieStr
   } finally {
     try { await context.close() } catch { /* ignore */ }

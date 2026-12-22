@@ -1,6 +1,6 @@
 import axios from 'axios'
 import type { AxiosInstance } from 'axios'
-import { ensureCookie, clearCookie, loginAndGetCookie } from './auth.js'
+import { ensureCookie, clearCookie, loginAndGetCookie, getUserAgent } from './auth.js'
 
 const BASE_URL = 'https://lanhuapp.com'
 
@@ -36,7 +36,7 @@ export class LanhuApiClient {
     this.client = axios.create({
       timeout: 30_000,
       headers: {
-        'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
+        'User-Agent': getUserAgent(),
         'Referer': 'https://lanhuapp.com/web/',
         'Accept': 'application/json, text/plain, */*',
         'Cookie': this.cookie,
